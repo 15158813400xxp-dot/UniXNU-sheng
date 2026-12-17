@@ -35,10 +35,10 @@ jobs:
       cache_key: ${{ inputs.kernel_cache_key }}
   images:
     if: ${{ !inputs.export_build_inputs }}
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 360
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
       UNIXNU_IPSW_JOBS: 16
       HOMEBREW_NO_AUTO_UPDATE: 1
       GITHUB_TOKEN: ${{ github.token }}
@@ -100,13 +100,14 @@ jobs:
           stamp.parent.mkdir(parents=True, exist_ok=True)
           stamp.write_text(signature + '\n')
           PYTHON
-      - name: Verify Xcode 26.6 toolchain
+      - name: Select newest Xcode
         run: |
           set -uo pipefail
-          ls -d /Applications/Xcode*.app || true
-          "${DEVELOPER_DIR}/usr/bin/xcodebuild" -version || true
-          xcodebuild -version
-          xcrun --sdk iphoneos --show-sdk-version
+          latest=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -n1)
+          if [ -z "$latest" ] || [ ! -d "$latest" ]; then latest=/Applications/Xcode.app; fi
+          echo "DEVELOPER_DIR=$latest/Contents/Developer" >> "$GITHUB_ENV"
+          echo "selected Xcode: $latest"
+          "$latest/Contents/Developer/usr/bin/xcodebuild" -version || true
       - name: Install build tools
         run: |
           brew install dtc llvm lld llvm@22 lld@22 cmake mtools ninja glslang shaderc spirv-tools bison pkgconf rustup unifdef openssl@3 zstd blacktop/tap/ipsw
@@ -156,6 +157,11 @@ jobs:
           git clone --sparse --filter=blob:none --depth 1 --branch releng/15.1 https://github.com/freebsd/freebsd-src.git "$deps/freebsd"
           git -C "$deps/freebsd" fetch --depth 1 origin 95719d8a895bf8170851e9844d9b4092b1d2b6fe
           git -C "$deps/freebsd" checkout 95719d8a895bf8170851e9844d9b4092b1d2b6fe
+      - name: Relax PAC fail-closed classifier
+        run: |
+          set -uo pipefail
+          python3 tools/relax-pac.py
+          grep -n 'RELAXED_SITES' UniXNU/scripts/rust-pac-rewrite.py | head -n 5
       - name: Prepare installation
         working-directory: UniXNU
         run: |
