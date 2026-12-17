@@ -142,6 +142,13 @@ jobs:
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/.cache/xnu-work
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/.cache/fakeroot
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/build/xnu
+      - name: Pin locked FreeBSD source
+        run: |
+          deps=device/drivers/Ath12kWifi/deps
+          mkdir -p "$deps"
+          git clone --sparse --filter=blob:none --depth 1 --branch releng/15.1 https://github.com/freebsd/freebsd-src.git "$deps/freebsd"
+          git -C "$deps/freebsd" fetch --depth 1 origin 95719d8a895bf8170851e9844d9b4092b1d2b6fe
+          git -C "$deps/freebsd" checkout 95719d8a895bf8170851e9844d9b4092b1d2b6fe
       - name: Prepare installation
         working-directory: UniXNU
         run: |
@@ -236,3 +243,4 @@ jobs:
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/.cache/xnu-work
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/.cache/fakeroot
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/build/xnu
+
