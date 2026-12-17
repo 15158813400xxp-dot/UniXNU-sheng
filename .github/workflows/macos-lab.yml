@@ -21,7 +21,7 @@ on:
         default: sheng-macos27-kernel-v1-d509f7e4757a27f5-43684813634
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: macos-lab-${{ github.ref }}-${{ inputs.export_build_inputs && 'inputs' || 'images' }}
@@ -202,11 +202,37 @@ jobs:
             zstd -T0 -3 --sparse "$target/userdata/userdata-root.img" -o artifacts/userdata-root.img.zst
           fi
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: sheng-macos-27
           path: artifacts/
           compression-level: 0
           retention-days: 1
+      - name: Publish images to release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          files=(artifacts/*)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "nothing staged; skipping release upload"
+            exit 0
+          fi
+          tag="run-${{ github.run_number }}"
+          gh release view "$tag" >/dev/null 2>&1 || \
+            gh release create "$tag" --title "$tag" --notes "sheng macOS 27 images, run ${{ github.run_number }}"
+          for f in "${files[@]}"; do
+            size=$(stat -f%z "$f")
+            echo "$f  $size bytes"
+            if [ "$size" -gt 1900000000 ]; then
+              split -b 1900m "$f" "$f.part-"
+              gh release upload "$tag" "$f".part-* --clobber
+              rm -f "$f".part-*
+            else
+              gh release upload "$tag" "$f" --clobber
+            fi
+          done
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
