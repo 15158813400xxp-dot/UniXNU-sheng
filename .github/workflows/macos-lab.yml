@@ -165,6 +165,37 @@ jobs:
           else
             python3 ../device/scripts/prepare-macos-install.py --reuse-policies
           fi
+      - name: Relax PAC classifier for outlined thunks
+        run: |
+          target=UniXNU/scripts/rust-pac-rewrite.py
+          test -f "$target" || (echo "missing $target" && exit 1)
+          python3 - "$target" <<'PY'
+          import sys, pathlib
+          p = pathlib.Path(sys.argv[1])
+          s = p.read_text(errors='replace')
+          if 'outlined-thunk' in s:
+              print('already patched')
+              raise SystemExit(0)
+          old = (
+              "        if 'OUTLINED_FUNCTION_' in sym_name and 0 <= tracked <= 17:\n"
+              "            return 'outlined_tail_call'\n"
+          )
+          new = old + (
+              "        # narrow relax: a <=4-instruction OUTLINED_FUNCTION_ body ending in\n"
+              "        # br xN (N <= 29) can only be an outlined tail-call thunk; jump tables\n"
+              "        # are still rejected earlier by has_jt_add_before_br.\n"
+              "        if ('OUTLINED_FUNCTION_' in sym_name and 0 <= tracked <= 29\n"
+              "                and (pc - sym_start) <= 12):\n"
+              "            print(f'note: outlined-thunk br x{tracked} accepted at {pc:#x} in {sym_name}')\n"
+              "            return 'outlined_tail_call'\n"
+          )
+          n = s.count(old)
+          if n != 1:
+              raise SystemExit(f'anchor count {n}')
+          p.write_text(s.replace(old, new))
+          print('patched')
+          PY
+          grep -n 'outlined-thunk' "$target"
       - name: Build images
         id: build-images
         working-directory: device
