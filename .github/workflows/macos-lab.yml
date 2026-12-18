@@ -199,23 +199,21 @@ jobs:
       - name: Ensure NativeMetal driver source
         run: |
           set -uo pipefail
-          TREE=$(ls -d UniXNU/out/sheng/*/*/sheng_macos/tree | head -1)
-          echo "tree=$TREE"
+          echo "workspace=$GITHUB_WORKSPACE"
           echo "--- core submodule status (drivers/NativeMetal) ---"
           git -C UniXNU submodule status drivers/NativeMetal || true
           echo "--- UniXNU/drivers ---"
           ls UniXNU/drivers || true
-          echo "--- tree/drivers ---"
-          ls "$TREE/drivers" || true
-          if [ ! -f "$TREE/drivers/NativeMetal/Cargo.toml" ]; then
-            echo "NativeMetal missing in tree; cloning UniXNU/NativeMetal"
-            rm -rf "$TREE/drivers/NativeMetal"
-            git clone --depth 1 https://github.com/UniXNU/NativeMetal.git "$TREE/drivers/NativeMetal"
+          SRC="$GITHUB_WORKSPACE/UniXNU/drivers/NativeMetal"
+          if [ ! -f "$SRC/Cargo.toml" ]; then
+            echo "NativeMetal missing in core checkout; cloning UniXNU/NativeMetal"
+            rm -rf "$SRC"
+            git clone --depth 1 https://github.com/UniXNU/NativeMetal.git "$SRC"
           fi
-          test -f "$TREE/drivers/NativeMetal/Cargo.toml" || (echo "NativeMetal still missing" && exit 1)
-          git -C "$TREE/drivers/NativeMetal" rev-parse HEAD
-          ls "$TREE/drivers/NativeMetal" | head -30
-          echo "NATIVE_METAL_DIR=$TREE/drivers/NativeMetal" >> "$GITHUB_ENV"
+          test -f "$SRC/Cargo.toml" || (echo "NativeMetal still missing" && exit 1)
+          git -C "$SRC" rev-parse HEAD
+          ls "$SRC"
+          echo "NATIVE_METAL_DIR=$SRC" >> "$GITHUB_ENV"
       - name: Build images
         id: build-images
         working-directory: device
