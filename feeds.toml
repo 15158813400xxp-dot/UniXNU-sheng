@@ -3,3 +3,9 @@ kind = "soc"
 name = "sm8550"
 git = "https://github.com/UniXNU/UniXNU-sm8550-common.git"
 commit = "507be685956d29a7e0f256f44547b732618c5375"
+
+# 方案 A（双系统 unixnu）：用仓库内 drivers/ShengUfsDual 覆盖官方 ShengUfs 驱动（仅 RootLayout.h 的 wanted 名改为 unixnu）
+[[source]]
+kind = "driver"
+name = "ShengUfs"
+local = "drivers/ShengUfsDual"
