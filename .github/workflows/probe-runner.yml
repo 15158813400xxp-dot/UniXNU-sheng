@@ -1,0 +1,15 @@
+name: runner-probe
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: |
+          echo "PROBE ${{ matrix.os }} OK"
+          sw_vers
+          xcodebuild -version || true
