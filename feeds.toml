@@ -3,3 +3,9 @@ kind = "soc"
 name = "sm8550"
 git = "https://github.com/UniXNU/UniXNU-sm8550-common.git"
 commit = "e595ea04228e89752c1081a75bdcdbc513c473d9"
+
+# Dual-boot: local ShengUfs override that looks for the existing 'unixnu' partition
+[[source]]
+kind = "driver"
+name = "ShengUfs"
+local = "drivers/ShengUfsDual"
